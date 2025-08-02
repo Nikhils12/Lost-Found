@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lost & Found Helper – By Nikhil</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: #f0f9ff;
+            color: #222;
+            padding: 2rem;
+            max-width: 900px;
+            margin: auto;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        body.dark {
+            background-color: #121212;
+            color: #eee;
+        }
+
+        h1,
+        h2 {
+            text-align: center;
+            color: #0077b6;
+        }
+
+        body.dark h1,
+        body.dark h2 {
+            color: #90e0ef;
+        }
+
+        form,
+        .filters {
+            background: #fff;
+            padding: 1rem;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+        }
+
+        body.dark form,
+        body.dark .filters {
+            background: #1e1e1e;
+            box-shadow: none;
+        }
+
+        label {
+            display: block;
+            margin-top: 1rem;
+            font-weight: bold;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            padding: 0.6rem;
+            margin-top: 0.5rem;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        .item-card {
+            background: white;
+            padding: 1rem;
+            border-left: 4px solid #0077b6;
+            margin-bottom: 1rem;
+            border-radius: 8px;
+            position: relative;
+            transition: background 0.3s;
+        }
+
+        .item-card.found {
+            border-color: #38b000;
+        }
+
+        .item-card.lost {
+            border-color: #ff595e;
+        }
+
+        body.dark .item-card {
+            background: #1f1f1f;
+        }
+
+        .badge {
+            background-color: #0077b6;
+            color: white;
+            padding: 0.3rem 0.7rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            margin-left: 8px;
+        }
+
+        .delete-btn {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            background: #e63946;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 4px 8px;
+            cursor: pointer;
+        }
+
+        #clearBtn {
+            background-color: #ef233c;
+            color: white;
+            border: none;
+            padding: 0.6rem 1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-bottom: 1rem;
+        }
+
+        #search,
+        #filterType {
+            width: 100%;
+            padding: 0.6rem;
+            margin-top: 0.5rem;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        #darkToggle {
+            float: right;
+            cursor: pointer;
+            background: #333;
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>📢 Lost & Found Helper</h1>
+    <button id="darkToggle">🌙 Toggle Dark Mode</button>
+    <p style="text-align:center;">Made by Nikhil for #SummerOfMaking 💡</p>
+
+    <form id="itemForm">
+        <label for="type">Type of report:</label>
+        <select id="type" required>
+            <option value="">-- Select --</option>
+            <option value="Lost">Lost</option>
+            <option value="Found">Found</option>
+        </select>
+
+        <label for="item">Item name:</label>
+        <input type="text" id="item" required placeholder="e.g. Wallet, ID card" />
+
+        <label for="desc">Description:</label>
+        <textarea id="desc" rows="3" required></textarea>
+
+        <label for="location">Location (where lost/found):</label>
+        <input type="text" id="location" required />
+
+        <input type="submit" value="Add Report" />
+    </form>
+
+    <div class="filters">
+        <label for="search">🔍 Search by item/location:</label>
+        <input type="text" id="search" placeholder="Type here...">
+
+        <label for="filterType">🎯 Filter by type:</label>
+        <select id="filterType">
+            <option value="All">All</option>
+            <option value="Lost">Lost</option>
+            <option value="Found">Found</option>
+        </select>
+    </div>
+
+    <button id="clearBtn">🔥 Clear All Reports</button>
+
+    <h2>🔎 Report Board</h2>
+    <div id="reports"></div>
+
+    <script>
+        const form = document.getElementById("itemForm");
+        const reportsDiv = document.getElementById("reports");
+        const clearBtn = document.getElementById("clearBtn");
+        const searchInput = document.getElementById("search");
+        const filterType = document.getElementById("filterType");
+        const darkToggle = document.getElementById("darkToggle");
+
+        let reports = [];
+
+        // Load reports from localStorage
+        window.onload = () => {
+            const saved = JSON.parse(localStorage.getItem("reports")) || [];
+            reports = saved;
+            displayReports();
+            if (localStorage.getItem("darkMode") === "on") document.body.classList.add("dark");
+        };
+
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            const type = document.getElementById("type").value;
+            const item = document.getElementById("item").value;
+            const desc = document.getElementById("desc").value;
+            const location = document.getElementById("location").value;
+            const date = new Date().toLocaleString();
+            const id = Date.now();
+
+            const newReport = { id, type, item, desc, location, date };
+            reports.unshift(newReport);
+            localStorage.setItem("reports", JSON.stringify(reports));
+            displayReports();
+            form.reset();
+        });
+
+        function displayReports() {
+            reportsDiv.innerHTML = "";
+            const searchVal = searchInput.value.toLowerCase();
+            const filter = filterType.value;
+
+            reports
+                .filter(r =>
+                    (filter === "All" || r.type === filter) &&
+                    (r.item.toLowerCase().includes(searchVal) || r.location.toLowerCase().includes(searchVal))
+                )
+                .forEach(report => {
+                    const card = document.createElement("div");
+                    card.className = `item-card ${report.type.toLowerCase()}`;
+                    card.innerHTML = `
+            <strong>${report.item}</strong>
+            <span class="badge">${report.type}</span>
+            <small><br/>${report.date}</small>
+            <p>${report.desc}</p>
+            <p><strong>Location:</strong> ${report.location}</p>
+            <button class="delete-btn" onclick="deleteReport(${report.id})">❌</button>
+          `;
+                    reportsDiv.appendChild(card);
+                });
+        }
+
+        function deleteReport(id) {
+            reports = reports.filter(r => r.id !== id);
+            localStorage.setItem("reports", JSON.stringify(reports));
+            displayReports();
+        }
+
+        clearBtn.addEventListener("click", () => {
+            if (confirm("Are you sure you want to delete ALL reports?")) {
+                reports = [];
+                localStorage.removeItem("reports");
+                displayReports();
+            }
+        });
+
+        searchInput.addEventListener("input", displayReports);
+        filterType.addEventListener("change", displayReports);
+
+        darkToggle.addEventListener("click", () => {
+            document.body.classList.toggle("dark");
+            localStorage.setItem("darkMode", document.body.classList.contains("dark") ? "on" : "off");
+        });
+    </script>
+
+</body>
+
+</html>
